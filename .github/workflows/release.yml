@@ -1,0 +1,148 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Build Windows x64
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        shell: pwsh
+        run: |
+          npm test
+          cargo test --manifest-path src-tauri/Cargo.toml --release --locked
+
+      - name: Verify version matches tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $tag = '${{ github.ref_name }}'
+          $pkgVersion = (Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json).version
+          $tauriVersion = (Get-Content -LiteralPath src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $cargoLine = (Get-Content -LiteralPath src-tauri/Cargo.toml | Where-Object { $_ -match '^version\s*=' } | Select-Object -First 1)
+          $cargoVersion = if ($cargoLine -match '"([^"]+)"') { $Matches[1] } else { '' }
+          if ($tag -ne "v$pkgVersion" -or $pkgVersion -ne $tauriVersion -or $pkgVersion -ne $cargoVersion) {
+            throw "Version mismatch: tag=$tag, package.json=$pkgVersion, tauri.conf.json=$tauriVersion, Cargo.toml=$cargoVersion"
+          }
+
+      - name: Build Tauri app and NSIS installer
+        run: npx tauri build --ci
+
+      - name: Package portable zip and collect release assets
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json).version
+          $releaseDir = 'src-tauri/target/release'
+          $outDir = 'dist-release'
+          New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+
+          $setupExe = Join-Path $releaseDir "bundle/nsis/LightMark_${version}_x64-setup.exe"
+          if (-not (Test-Path -LiteralPath $setupExe)) {
+            throw "Missing NSIS installer: $setupExe"
+          }
+          Copy-Item -LiteralPath $setupExe -Destination $outDir -Force
+
+          $stage = Join-Path $outDir 'portable'
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $releaseDir 'LightMark.exe') -Destination $stage -Force
+          $zipFiles = @((Join-Path $stage 'LightMark.exe'))
+          $loader = Join-Path $releaseDir 'WebView2Loader.dll'
+          if (Test-Path -LiteralPath $loader) {
+            Copy-Item -LiteralPath $loader -Destination $stage -Force
+            $zipFiles += (Join-Path $stage 'WebView2Loader.dll')
+          }
+          $zipPath = Join-Path $outDir "LightMark-$version-windows-x64.zip"
+          Compress-Archive -LiteralPath $zipFiles -DestinationPath $zipPath -Force
+          Remove-Item -LiteralPath $stage -Recurse -Force
+
+          Get-ChildItem -LiteralPath $outDir | Select-Object Name, Length
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: LightMark-windows-x64
+          path: dist-release/*
+          retention-days: 14
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = '${{ github.ref_name }}'
+          $version = (Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json).version
+          $setupName = "LightMark_${version}_x64-setup.exe"
+          $zipName = "LightMark-$version-windows-x64.zip"
+          $setupPath = Join-Path 'dist-release' $setupName
+          $zipPath = Join-Path 'dist-release' $zipName
+          $setupHash = (Get-FileHash -LiteralPath $setupPath -Algorithm SHA256).Hash
+          $zipHash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash
+
+          $notes = @'
+          LightMark __VERSION__ Windows x64 构建发布（Tauri 2 + Rust + CodeMirror 6 + KaTeX 0.17）。
+
+          ### 下载说明
+          - **Windows 安装包**：`__SETUP_NAME__`（NSIS 安装程序，支持中文/英文与 `.md` 文件关联）
+          - **Windows 便携包**：`__ZIP_NAME__`（解压后保留同目录 `WebView2Loader.dll`，需系统已安装 Microsoft Edge WebView2 运行时）
+          - **源码归档**：下方由 GitHub 自动随 `__TAG__` 生成 `Source code (zip)` 与 `Source code (tar.gz)`。
+
+          ### SHA-256 校验
+          - `__SETUP_NAME__`: `__SETUP_HASH__`
+          - `__ZIP_NAME__`: `__ZIP_HASH__`
+          '@
+          $notes = $notes.
+            Replace('__VERSION__', $version).
+            Replace('__TAG__', $tag).
+            Replace('__SETUP_NAME__', $setupName).
+            Replace('__ZIP_NAME__', $zipName).
+            Replace('__SETUP_HASH__', $setupHash).
+            Replace('__ZIP_HASH__', $zipHash)
+          $notesFile = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          Set-Content -LiteralPath $notesFile -Value $notes -Encoding utf8
+
+          $exists = $false
+          try {
+            gh release view $tag *> $null
+            if ($LASTEXITCODE -eq 0) { $exists = $true }
+          } catch {}
+
+          if ($exists) {
+            gh release upload $tag $setupPath $zipPath --clobber
+            if ($LASTEXITCODE) { throw 'gh release upload failed' }
+            gh release edit $tag --title "LightMark $tag" --notes-file $notesFile
+            if ($LASTEXITCODE) { throw 'gh release edit failed' }
+          } else {
+            gh release create $tag $setupPath $zipPath --title "LightMark $tag" --notes-file $notesFile
+            if ($LASTEXITCODE) { throw 'gh release create failed' }
+          }

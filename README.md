@@ -108,6 +108,8 @@
 
 也可以用标准环境执行 `npm ci`、`npm run desktop` 和 `npm run bundle`。前端独立调试运行 `npm run dev`，浏览器中保存使用下载方式。原生文件读写和恢复只在桌面版生效。UI 测试使用本机 Edge 和 127.0.0.1 的临时 Vite 测试服务。
 
+推送 `v*` 标签（需与 `package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 版本号一致）时，GitHub Actions（[release.yml](.github/workflows/release.yml)）会自动运行单元测试、编译打包 Windows NSIS 安装包与便携压缩包，并发布对应 GitHub Release。
+
 ## 代码结构
 
 - `src-tauri/src/export.rs`、`src-tauri/src/export_windows.rs` 与 `src/export-view.ts` 负责 PDF 和 PNG 导出。
