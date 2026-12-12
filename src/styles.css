@@ -1,0 +1,838 @@
+:root {
+  color-scheme: light;
+  --bg: #f5f6f8;
+  --panel: #ffffff;
+  --border: #e2e4e8;
+  --text: #1f2328;
+  --muted: #656d76;
+  --danger: #cf222e;
+  --editor-bg: #ffffff;
+  --preview-bg: #ffffff;
+  --toolbar-bg: #f6f8fa;
+  --code-bg: #f6f8fa;
+  --shadow: 0 1px 2px rgba(31, 35, 40, 0.06);
+  /* UI: close to VS Code workbench */
+  --ui-font: 'Segoe UI', 'Noto Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  /* Source: system monospace (no Maple Mono / Nerd Font icon faces). */
+  --editor-font: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+  /* Preview body: one family for all CJK + Latin at regular weight */
+  --preview-font: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  --preview-font-size: 16px;
+  --editor-font-size: 15px;
+  --editor-line-height: 1.55;
+  --preview-line-height: 1.7;
+  font-family: var(--ui-font);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0d1117;
+  --panel: #161b22;
+  --border: #30363d;
+  --text: #e6edf3;
+  --muted: #8b949e;
+  --danger: #f85149;
+  --editor-bg: #0d1117;
+  --preview-bg: #0d1117;
+  --toolbar-bg: #161b22;
+  --code-bg: #21262d;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 6px 12px;
+}
+
+button:hover {
+  border-color: var(--accent);
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+button.ghost {
+  background: transparent;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+}
+
+/* CodeMirror — VS Code-like source pane */
+.cm-editor {
+  height: 100%;
+  font-size: var(--editor-font-size);
+}
+
+.cm-editor.cm-focused {
+  outline: none;
+}
+
+.cm-scroller {
+  font-family: var(--editor-font);
+  font-feature-settings:
+    'liga' 0,
+    'calt' 0;
+  line-height: 1.55;
+  font-variant-ligatures: none;
+  font-weight: 400;
+  font-synthesis: none; /* no fake bold for CJK */
+}
+
+.cm-content {
+  padding: 12px 0;
+  caret-color: var(--text);
+  text-decoration: none !important;
+  font-weight: 400;
+  font-synthesis: none;
+}
+
+.cm-content *,
+.cm-line,
+.cm-link,
+.cm-url,
+.tok-link,
+.tok-url {
+  text-decoration: none !important;
+}
+
+/*
+ * Math-note source: plain body text. No Markdown syntaxHighlighting colors.
+ * Only ATX heading lines (decorated as .cm-md-heading) use the current accent color.
+ */
+.cm-content .cm-line {
+  color: var(--text);
+  font-weight: 400;
+  font-synthesis: none;
+}
+
+.cm-content .cm-line span {
+  color: inherit;
+  font-weight: inherit;
+  font-style: normal;
+  text-decoration: none;
+}
+
+.cm-content .cm-md-heading,
+.cm-content .cm-md-heading span {
+  color: var(--accent) !important;
+  font-weight: 400 !important;
+  font-style: normal !important;
+}
+
+/* Math delimiters use a slightly muted variation of the active accent. */
+.cm-content .cm-math-dollar,
+.cm-content .cm-math-dollar span {
+  color: color-mix(in srgb, var(--accent) 80%, var(--text)) !important;
+  font-weight: 500 !important;
+  font-style: normal !important;
+}
+
+/* Source-coloring off: decoration extensions are removed; enforce a single
+   black source color in light mode (and a readable white in dark mode). */
+.cm-editor.cm-source-coloring-off .cm-content .cm-line,
+.cm-editor.cm-source-coloring-off .cm-content .cm-line * {
+  color: #000000 !important;
+  font-weight: 400 !important;
+  font-style: normal !important;
+}
+
+:root[data-theme='dark'] .cm-editor.cm-source-coloring-off .cm-content .cm-line,
+:root[data-theme='dark'] .cm-editor.cm-source-coloring-off .cm-content .cm-line * {
+  color: #ffffff !important;
+}
+
+/* Mathematical Markdown tokens — GitHub Light / One Dark pair. The editor
+   scanner only marks these stable source tokens; formula text stays neutral. */
+.cm-content .cm-latex-command,
+.cm-content .cm-latex-command span {
+  color: #6f42c1 !important;
+}
+
+.cm-content .cm-latex-environment,
+.cm-content .cm-latex-environment span {
+  color: #5a32a3 !important;
+}
+
+.cm-content .cm-md-comment,
+.cm-content .cm-md-comment span {
+  color: #6e7781 !important;
+}
+
+.cm-content .cm-md-code-fence,
+.cm-content .cm-md-code-fence span,
+.cm-content .cm-md-list-marker,
+.cm-content .cm-md-list-marker span {
+  color: #bf8700 !important;
+}
+
+.cm-content .cm-md-link,
+.cm-content .cm-md-link span {
+  color: #034ea2 !important;
+}
+
+/* Markdown asterisk emphasis in source. The token includes the delimiters so
+   typing remains visually predictable; underscores stay untouched for TeX. */
+.cm-content .cm-md-strong,
+.cm-content .cm-md-strong span {
+  font-weight: 700 !important;
+}
+
+.cm-content .cm-md-emphasis,
+.cm-content .cm-md-emphasis span {
+  font-style: italic !important;
+}
+
+.cm-content .cm-md-quote-marker,
+.cm-content .cm-md-quote-marker span {
+  color: #57606a !important;
+}
+
+:root[data-theme='dark'] .cm-content .cm-latex-command,
+:root[data-theme='dark'] .cm-content .cm-latex-command span {
+  color: #c678dd !important;
+}
+
+:root[data-theme='dark'] .cm-content .cm-latex-environment,
+:root[data-theme='dark'] .cm-content .cm-latex-environment span {
+  color: #d19aee !important;
+}
+
+:root[data-theme='dark'] .cm-content .cm-md-comment,
+:root[data-theme='dark'] .cm-content .cm-md-comment span {
+  color: #7f848e !important;
+}
+
+:root[data-theme='dark'] .cm-content .cm-md-code-fence,
+:root[data-theme='dark'] .cm-content .cm-md-code-fence span,
+:root[data-theme='dark'] .cm-content .cm-md-list-marker,
+:root[data-theme='dark'] .cm-content .cm-md-list-marker span {
+  color: #e5c07b !important;
+}
+
+:root[data-theme='dark'] .cm-content .cm-md-link,
+:root[data-theme='dark'] .cm-content .cm-md-link span {
+  color: #56b6c2 !important;
+}
+
+:root[data-theme='dark'] .cm-content .cm-md-quote-marker,
+:root[data-theme='dark'] .cm-content .cm-md-quote-marker span {
+  color: #abb2bf !important;
+}
+
+.cm-gutters {
+  background: var(--editor-bg);
+  border-right: 1px solid var(--border);
+  color: var(--muted);
+  min-width: 48px;
+}
+
+.cm-lineNumbers .cm-gutterElement {
+  padding: 0 10px 0 8px;
+  font-size: 0.92em;
+}
+
+/* Fold chevrons (VS Code style) — only on foldable lines */
+.cm-foldGutter {
+  width: 18px;
+  min-width: 18px;
+}
+
+.cm-foldGutter .cm-gutterElement {
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  cursor: pointer;
+  line-height: inherit;
+  opacity: 0.75;
+}
+
+.cm-foldGutter .cm-gutterElement:hover {
+  color: var(--text);
+  opacity: 1;
+}
+
+.cm-fold-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  line-height: 0;
+}
+
+.cm-fold-chevron svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+/* Search / replace panel — layout A (3 rows):
+ *   [查找……] 下一个 上一个 全选匹配          ×
+ *   [替换……] 替换   全部替换
+ *   □ 区分大小写  □ 正则  □ 全词匹配
+ */
+.cm-panels.cm-panels-top {
+  border-bottom: 1px solid var(--border);
+}
+
+.cm-panel.cm-search {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  /* !important: CM baseTheme sets padding: 2px 6px 4px and would win otherwise */
+  padding: 12px 44px 14px 56px !important;
+  font-size: 13.5px;
+  line-height: 1.4;
+  box-sizing: border-box;
+}
+
+.cm-panel.cm-search .cm-search-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cm-panel.cm-search .cm-search-row-options {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding-top: 1px;
+}
+
+/* Kill CM baseTheme per-control margins */
+.cm-panel.cm-search input,
+.cm-panel.cm-search button,
+.cm-panel.cm-search label {
+  margin: 0 !important;
+  font-size: 13.5px !important;
+}
+
+.cm-panel.cm-search input.cm-textfield {
+  flex: 0 1 280px;
+  width: 280px;
+  max-width: min(280px, 50vw);
+  min-width: 160px;
+  height: 30px;
+  padding: 4px 10px !important;
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+.cm-panel.cm-search button.cm-button {
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 12px !important;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cm-panel.cm-search label {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.3;
+  cursor: pointer;
+  color: var(--text);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.cm-panel.cm-search input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  margin: 0 !important;
+  padding: 0;
+  position: relative;
+  top: 0;
+  transform: none;
+  accent-color: var(--accent);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Close fixed top-right */
+.cm-panel.cm-search > button[name='close'] {
+  position: absolute !important;
+  top: 8px !important;
+  right: 8px !important;
+  width: 28px;
+  height: 28px;
+  font-size: 18px !important;
+  line-height: 1;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+  opacity: 0.65;
+}
+
+.cm-panel.cm-search > button[name='close']:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+/* Current line: gutter only (number column). Content line stays clear so selection is pure blue. */
+.cm-activeLine {
+  background: transparent !important;
+}
+
+.cm-activeLineGutter {
+  background: color-mix(in srgb, var(--selection) 35%, transparent);
+}
+
+/* Selection must not be diluted by active-line wash */
+.cm-selectionBackground,
+.cm-content ::selection,
+.cm-activeLine .cm-selectionBackground {
+  background: var(--selection) !important;
+}
+
+/* Preview → source jump: full-line blue flash, matching preview sync feedback */
+.cm-line.cm-source-sync-flash {
+  animation: source-sync-flash 1.2s ease-out;
+  border-radius: 3px;
+}
+
+@keyframes source-sync-flash {
+  /* Use a large inset shadow rather than background: .cm-activeLine deliberately
+     has background: transparent !important, which would hide this animation. */
+  0% {
+    box-shadow: inset 0 0 0 9999px color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+  55% {
+    box-shadow: inset 0 0 0 9999px color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+  100% {
+    box-shadow: inset 0 0 0 9999px transparent;
+  }
+}
+
+#previewMenu {
+  width: 200px;
+}
+.editor-context-menu {
+  position: fixed;
+  z-index: 10000;
+  min-width: 148px;
+  padding: 3px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 12.5px;
+}
+
+.editor-context-menu .menu-sep {
+  height: 1px;
+  margin: 3px 4px;
+  background: var(--border);
+}
+
+.editor-context-menu button {
+  justify-content: flex-start;
+  text-align: left;
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  padding: 4px 10px;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 12.5px;
+  line-height: 1.35;
+  min-height: 0;
+}
+
+.editor-context-menu button:hover {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border: none;
+}
+
+/* ── Settings panel ─────────────────────────────────────── */
+.settings-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.38);
+  backdrop-filter: blur(2px);
+}
+
+.settings-overlay[hidden] {
+  display: none !important;
+}
+
+.settings-panel {
+  width: min(520px, 100%);
+  max-height: min(88vh, 760px);
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+}
+
+.settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--toolbar-bg);
+}
+
+.settings-header h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.settings-close {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 8px;
+  font-size: 20px;
+  line-height: 1;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.settings-close:hover {
+  background: var(--code-bg);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.settings-body {
+  padding: 8px 16px 12px;
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.settings-section {
+  padding: 10px 0 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+}
+
+.settings-section:last-child {
+  border-bottom: none;
+}
+
+.settings-section h3 {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.settings-row {
+  display: grid;
+  grid-template-columns: 1fr minmax(160px, 52%);
+  gap: 10px 14px;
+  align-items: center;
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+
+.settings-row > span {
+  color: var(--text);
+  line-height: 1.35;
+}
+
+.settings-row > span em {
+  font-style: normal;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  margin-left: 4px;
+}
+
+.settings-row.checkbox {
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+}
+
+.settings-row.theme-choices {
+  align-items: center;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--code-bg);
+}
+
+.theme-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.theme-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.theme-option span {
+  display: inline-block;
+  min-width: 64px;
+  text-align: center;
+  padding: 6px 12px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  user-select: none;
+}
+
+.theme-option input:checked + span {
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.theme-option:hover span {
+  color: var(--text);
+}
+
+.settings-row input[type='text'],
+.settings-row select {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: var(--editor-bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.settings-row input[type='range'] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.settings-row input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+
+.settings-hint {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.settings-hint kbd {
+  display: inline-block;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 0 5px;
+  background: var(--code-bg);
+  font-size: 11px;
+  font-family: var(--editor-font);
+}
+
+.settings-custom-css {
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--code-bg) 68%, transparent);
+  font-size: 12px;
+}
+
+.settings-custom-css strong {
+  display: block;
+  font-size: 12.5px;
+  color: var(--text);
+}
+
+.settings-custom-css p {
+  margin: 5px 0 9px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.settings-custom-css code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: var(--accent);
+}
+
+.settings-custom-css button {
+  min-height: 28px;
+  padding: 4px 9px;
+  font-size: 12px;
+}
+
+.settings-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--toolbar-bg);
+}
+
+.settings-footer button {
+  min-width: 88px;
+}
+
+/* ── Math errors panel ──────────────────────────────────── */
+.math-errors-panel {
+  flex-shrink: 0;
+  border-top: 1px solid color-mix(in srgb, var(--danger) 35%, var(--border));
+  background: color-mix(in srgb, var(--danger) 6%, var(--panel));
+  max-height: 160px;
+  display: flex;
+  flex-direction: column;
+}
+
+.math-errors-panel[hidden] {
+  display: none !important;
+}
+
+.math-errors-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--danger) 20%, var(--border));
+  background: color-mix(in srgb, var(--danger) 8%, var(--toolbar-bg));
+}
+
+.math-errors-title {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--danger);
+}
+
+.math-errors-title em {
+  font-style: normal;
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.math-errors-actions button {
+  min-width: 28px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.math-errors-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.math-errors-list li {
+  margin: 0;
+}
+
+.math-errors-list button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 28px 48px 36px minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  text-align: left;
+  border: none;
+  background: transparent;
+  border-radius: 0;
+  padding: 5px 10px;
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.math-errors-list button:hover {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+
+.math-errors-list .err-idx {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.math-errors-list .err-line {
+  color: var(--danger);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.math-errors-list .err-kind {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.math-errors-list .err-msg,
+.math-errors-list .err-src {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.math-errors-list .err-src {
+  color: var(--muted);
+  font-family: var(--editor-font);
+  font-size: 11px;
+}

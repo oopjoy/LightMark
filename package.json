@@ -1,0 +1,49 @@
+{
+  "name": "lightmark",
+  "version": "0.0.1",
+  "private": true,
+  "description": "LightMark — local Markdown and mathematics editor",
+  "author": "opjoy",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "tauri": "tauri",
+    "desktop": "tauri dev",
+    "bundle": "tauri build --no-bundle",
+    "test": "tsx --test tests/*.test.ts",
+    "test:ui": "playwright test",
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "generate:math": "node scripts/katex-catalog.mjs",
+    "format": "prettier --write src tests scripts/*.mjs vite.config.ts playwright.config.ts"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "^6.20.3",
+    "@codemirror/commands": "^6.8.1",
+    "@codemirror/language": "^6.11.2",
+    "@codemirror/search": "^6.5.11",
+    "@codemirror/state": "^6.5.2",
+    "@codemirror/view": "^6.38.1",
+    "@tauri-apps/api": "^2.0.0",
+    "dompurify": "^3.2.6",
+    "highlight.js": "^11.11.1",
+    "katex": "^0.17.0",
+    "lucide": "^1.90.0",
+    "markdown-it": "^14.1.0",
+    "markdown-it-footnote": "^4.0.0",
+    "markdown-it-task-lists": "^2.1.1",
+    "morphdom": "2.7.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0",
+    "@tauri-apps/cli": "^2.0.0",
+    "@types/markdown-it": "^14.1.2",
+    "@types/node": "^24.0.13",
+    "esbuild": "^0.25.6",
+    "prettier": "^3.10.2",
+    "tsx": "^4.20.0",
+    "typescript": "^5.8.3",
+    "vite": "^7.0.4"
+  }
+}

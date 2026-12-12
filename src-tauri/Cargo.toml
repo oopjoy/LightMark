@@ -1,0 +1,38 @@
+[package]
+name = "lightmark"
+version = "0.0.1"
+description = "LightMark - Local Markdown and mathematics editor"
+authors = ["opjoy"]
+edition = "2021"
+license = "MIT"
+
+[[bin]]
+name = "LightMark"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rfd = "0.15"
+tempfile = "3"
+sha2 = "0.10"
+base64 = "0.22"
+url = "2"
+open = "5"
+semver = "1"
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows-core = "0.62"
+png = "0.18"
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
+
+[profile.release]
+strip = true
+opt-level = "s"
+codegen-units = 16
+panic = "abort"
