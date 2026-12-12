@@ -38,7 +38,9 @@ jobs:
         shell: pwsh
         run: |
           npm test
+          if ($LASTEXITCODE) { throw 'npm test failed' }
           cargo test --manifest-path src-tauri/Cargo.toml --release --locked
+          if ($LASTEXITCODE) { throw 'cargo test failed' }
 
       - name: Verify version matches tag
         if: startsWith(github.ref, 'refs/tags/v')
