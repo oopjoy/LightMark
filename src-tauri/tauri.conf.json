@@ -32,6 +32,24 @@
     "targets": [
       "nsis"
     ],
+    "fileAssociations": [
+      {
+        "ext": [
+          "md",
+          "markdown",
+          "mdown",
+          "mkd",
+          "mkdn",
+          "mdwn",
+          "mdtxt",
+          "mdtext"
+        ],
+        "name": "LightMark.Markdown",
+        "description": "Markdown 文档",
+        "mimeType": "text/markdown",
+        "role": "Editor"
+      }
+    ],
     "icon": [
       "icons/icon.ico",
       "icons/icon.png"
